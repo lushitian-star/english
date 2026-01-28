@@ -32,21 +32,29 @@ jobs:
       - name: Install pnpm
         run: npm install -g pnpm
       
-      - name: Install Pake CLI
-        run: pnpm install -g pake-cli
+      - name: Clone Pake Repository
+        run: git clone https://github.com/tw93/pake.git pake-cli
+      
+      - name: Install Pake Dependencies
+        run: cd pake-cli && pnpm install
       
       - name: Build Pake App
         env:
           URL: ${{ inputs.url }}
           NAME: ${{ inputs.name }}
         run: |
-          pake ${{ inputs.url }} --name "${{ inputs.name }}"
+          cd pake-cli
+          pnpm run cli:build
+          node dist/cli.js ${{ inputs.url }} --name "${{ inputs.name }}"
       
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: pake-app
           path: |
-            ${{ inputs.name }}*.msi
-            ${{ inputs.name }}*.exe
+            单词本*.msi
+            单词本*.exe
+            pake-cli/src-tauri/target/release/bundle/msi/
+            pake-cli/src-tauri/target/release/bundle/nsis/
+          if-no-files-found: warn
           retention-days: 7
