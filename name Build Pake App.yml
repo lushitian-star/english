@@ -1,0 +1,52 @@
+name: Build Pake App
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'The web URL you want to package'
+        required: true
+        default: 'https://lushitian-star.github.io/english/'
+      name:
+        description: 'Application name'
+        required: true
+        default: '单词本'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+      
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      
+      - name: Install pnpm
+        run: npm install -g pnpm
+      
+      - name: Install Pake CLI
+        run: pnpm install -g pake-cli
+      
+      - name: Build Pake App
+        env:
+          URL: ${{ inputs.url }}
+          NAME: ${{ inputs.name }}
+        run: |
+          pake ${{ inputs.url }} --name "${{ inputs.name }}"
+      
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pake-app
+          path: |
+            ${{ inputs.name }}*.msi
+            ${{ inputs.name }}*.exe
+          retention-days: 7
