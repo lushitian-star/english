@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人单词本</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: #4CAF50;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .toolbar input,
+        .toolbar select,
+        .toolbar button {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .toolbar input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .toolbar button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toolbar button:hover {
+            background: #45a049;
+        }
+
+        .toolbar button.secondary {
+            background: #2196F3;
+        }
+
+        .toolbar button.secondary:hover {
+            background: #0b7dda;
+        }
+
+        .toolbar button.danger {
+            background: #f44336;
+        }
+
+        .toolbar button.danger:hover {
+            background: #d32f2f;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: #f9f9f9;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            font-weight: bold;
+            color: #555;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .tag {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .edit-btn {
+            background: #2196F3;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+
+        .modal-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .modal-buttons .cancel-btn {
+            background: #ccc;
+            color: #333;
+        }
+
+        .modal-buttons .save-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        /* 复习模式样式 */
+        .review-mode {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #f5f5f5;
+            z-index: 999;
+            flex-direction: column;
+        }
+
+        .review-mode.show {
+            display: flex;
+        }
+
+        .review-header {
+            background: #4CAF50;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .review-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .review-card {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .review-word {
+            font-size: 48px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .review-phonetic {
+            font-size: 24px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .review-answer {
+            display: none;
+            text-align: left;
+        }
+
+        .review-answer.show {
+            display: block;
+        }
+
+        .review-answer p {
+            margin-bottom: 15px;
+        }
+
+        .review-answer label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .review-buttons {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .review-buttons button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .review-buttons .show-answer {
+            background: #2196F3;
+            color: white;
+        }
+
+        .review-buttons .next-word {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .review-buttons .exit-review {
+            background: #f44336;
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>个人单词本</h1>
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="totalWords">0</span>
+                    <span class="stat-label">总单词数</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="totalTags">0</span>
+                    <span class="stat-label">标签数</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="toolbar">
+            <input type="text" id="searchInput" placeholder="搜索单词或中文含义...">
+            <select id="tagFilter">
+                <option value="">全部标签</option>
+            </select>
+            <button onclick="openAddModal()">添加单词</button>
+            <button class="secondary" onclick="startReviewMode()">复习模式</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>单词</th>
+                        <th>中文</th>
+                        <th>音标</th>
+                        <th>标签</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="wordList">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 添加/编辑弹窗 -->
+    <div class="modal" id="wordModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">添加单词</h2>
+            <form id="wordForm">
+                <input type="hidden" id="wordId">
+                <div class="form-group">
+                    <label>单词</label>
+                    <input type="text" id="english" required>
+                </div>
+                <div class="form-group">
+                    <label>中文</label>
+                    <input type="text" id="chinese" required>
+                </div>
+                <div class="form-group">
+                    <label>音标</label>
+                    <input type="text" id="phonetic">
+                </div>
+                <div class="form-group">
+                    <label>例句</label>
+                    <textarea id="example"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>标签（用逗号分隔）</label>
+                    <input type="text" id="tags" placeholder="例如：基础,动词">
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="cancel-btn" onclick="closeModal()">取消</button>
+                    <button type="submit" class="save-btn">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 复习模式 -->
+    <div class="review-mode" id="reviewMode">
+        <div class="review-header">
+            <h2>单词复习</h2>
+            <div>
+                <span id="reviewProgress">0 / 0</span>
+            </div>
+        </div>
+        <div class="review-content">
+            <div class="review-card">
+                <div class="review-word" id="reviewWord">-</div>
+                <div class="review-phonetic" id="reviewPhonetic"></div>
+                <div class="review-answer" id="reviewAnswer">
+                    <p><label>中文：</label><span id="reviewChinese"></span></p>
+                    <p><label>例句：</label><span id="reviewExample"></span></p>
+                </div>
+                <div class="review-buttons">
+                    <button class="show-answer" onclick="showAnswer()" id="showAnswerBtn">显示答案</button>
+                    <button class="next-word" onclick="nextWord()" id="nextWordBtn" style="display:none;">下一个</button>
+                </div>
+            </div>
+            <div class="review-buttons">
+                <button class="exit-review" onclick="exitReviewMode()">退出复习</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据库相关
+        let db = null;
+        const DB_NAME = 'WordBookDB';
+        const STORE_NAME = 'words';
+
+        // 当前显示的单词列表和复习列表
+        let currentWords = [];
+        let reviewWords = [];
+        let currentReviewIndex = 0;
+
+        // 初始化数据库
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+
+                request.onerror = () => {
+                    console.error('数据库打开失败:', request.error);
+                    reject(request.error);
+                };
+
+                request.onsuccess = (event) => {
+                    db = event.target.result;
+                    console.log('数据库打开成功');
+                    resolve(db);
+                };
+
+                request.onupgradeneeded = (event) => {
+                    db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        const objectStore = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                        objectStore.createIndex('english', 'english', { unique: false });
+                        objectStore.createIndex('tags', 'tags', { unique: false });
+                        console.log('数据表创建成功');
+                    }
+                };
+            });
+        }
+
+        // 初始化示例数据
+        async function initSampleData() {
+            const sampleWords = [
+                { english: 'big', chinese: '大的', phonetic: '', example: '', tags: '基础' },
+                { english: 'small', chinese: '小的', phonetic: '', example: '', tags: '基础' },
+                { english: 'fast', chinese: '快的', phonetic: '', example: '', tags: '基础' },
+                { english: 'slow', chinese: '慢的', phonetic: '', example: '', tags: '基础' },
+                { english: 'happy', chinese: '快乐的', phonetic: '', example: '', tags: '形容词' },
+                { english: 'sad', chinese: '悲伤的', phonetic: '', example: '', tags: '形容词' },
+                { english: 'beautiful', chinese: '美丽的', phonetic: '', example: '', tags: '形容词' },
+                { english: 'magnificent', chinese: '壮丽的', phonetic: '', example: '', tags: '高级' },
+                { english: 'incredible', chinese: '难以置信的', phonetic: '', example: '', tags: '高级' },
+                { english: 'extraordinary', chinese: '非凡的', phonetic: '', example: '', tags: '高级' }
+            ];
+
+            try {
+                // 检查是否已有数据
+                const allWords = await getAllWords();
+                if (allWords.length === 0) {
+                    // 添加示例数据
+                    const transaction = db.transaction([STORE_NAME], 'readwrite');
+                    const objectStore = transaction.objectStore(STORE_NAME);
+
+                    const now = new Date().toISOString();
+                    for (const word of sampleWords) {
+                        const record = {
+                            ...word,
+                            created_at: now,
+                            updated_at: now
+                        };
+                        objectStore.add(record);
+                    }
+
+                    console.log('示例数据初始化成功');
+                }
+            } catch (error) {
+                console.error('初始化示例数据失败:', error);
+            }
+        }
+
+        // 添加或更新单词
+        function saveWord(word) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([STORE_NAME], 'readwrite');
+                const objectStore = transaction.objectStore(STORE_NAME);
+
+                const now = new Date().toISOString();
+                if (word.id) {
+                    // 更新
+                    word.updated_at = now;
+                    objectStore.put(word);
+                } else {
+                    // 新增
+                    word.created_at = now;
+                    word.updated_at = now;
+                    objectStore.add(word);
+                }
+
+                transaction.oncomplete = () => {
+                    console.log('单词保存成功');
+                    resolve(word);
+                };
+
+                transaction.onerror = () => {
+                    console.error('单词保存失败:', transaction.error);
+                    reject(transaction.error);
+                };
+            });
+        }
+
+        // 获取所有单词
+        function getAllWords() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([STORE_NAME], 'readonly');
+                const objectStore = transaction.objectStore(STORE_NAME);
+                const request = objectStore.getAll();
+
+                request.onsuccess = () => {
+                    resolve(request.result);
+                };
+
+                request.onerror = () => {
+                    reject(request.error);
+                };
+            });
+        }
+
+        // 删除单词
+        function deleteWord(id) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([STORE_NAME], 'readwrite');
+                const objectStore = transaction.objectStore(STORE_NAME);
+                const request = objectStore.delete(id);
+
+                request.onsuccess = () => {
+                    console.log('单词删除成功');
+                    resolve();
+                };
+
+                request.onerror = () => {
+                    reject(request.error);
+                };
+            });
+        }
+
+        // 渲染单词列表
+        function renderWordList(words) {
+            const tbody = document.getElementById('wordList');
+            tbody.innerHTML = '';
+
+            if (words.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state"><p>暂无单词</p></td></tr>';
+                return;
+            }
+
+            words.forEach(word => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${word.english}</strong></td>
+                    <td>${word.chinese}</td>
+                    <td>${word.phonetic || '-'}</td>
+                    <td><div class="tags">${word.tags ? word.tags.split(',').map(tag => `<span class="tag">${tag.trim()}</span>`).join('') : ''}</div></td>
+                    <td>${new Date(word.created_at).toLocaleDateString('zh-CN')}</td>
+                    <td>
+                        <div class="actions">
+                            <button class="action-btn edit-btn" onclick="openEditModal(${word.id})">编辑</button>
+                            <button class="action-btn delete-btn" onclick="confirmDelete(${word.id})">删除</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 获取所有标签
+        function getAllTags(words) {
+            const tagSet = new Set();
+            words.forEach(word => {
+                if (word.tags) {
+                    word.tags.split(',').forEach(tag => {
+                        tagSet.add(tag.trim());
+                    });
+                }
+            });
+            return Array.from(tagSet);
+        }
+
+        // 更新标签筛选下拉框
+        function updateTagFilter(tags) {
+            const select = document.getElementById('tagFilter');
+            select.innerHTML = '<option value="">全部标签</option>';
+            tags.forEach(tag => {
+                const option = document.createElement('option');
+                option.value = tag;
+                option.textContent = tag;
+                select.appendChild(option);
+            });
+        }
+
+        // 更新统计信息
+        function updateStats(words) {
+            document.getElementById('totalWords').textContent = words.length;
+            const tags = getAllTags(words);
+            document.getElementById('totalTags').textContent = tags.length;
+        }
+
+        // 刷新列表
+        async function refreshList() {
+            const words = await getAllWords();
+            currentWords = words;
+
+            // 获取筛选条件
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const tagFilter = document.getElementById('tagFilter').value;
+
+            // 过滤单词
+            let filteredWords = words;
+            if (searchText) {
+                filteredWords = filteredWords.filter(word =>
+                    word.english.toLowerCase().includes(searchText) ||
+                    word.chinese.includes(searchText)
+                );
+            }
+            if (tagFilter) {
+                filteredWords = filteredWords.filter(word =>
+                    word.tags && word.tags.includes(tagFilter)
+                );
+            }
+
+            renderWordList(filteredWords);
+            updateStats(words);
+            updateTagFilter(getAllTags(words));
+        }
+
+        // 打开添加弹窗
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = '添加单词';
+            document.getElementById('wordForm').reset();
+            document.getElementById('wordId').value = '';
+            document.getElementById('wordModal').classList.add('show');
+        }
+
+        // 打开编辑弹窗
+        async function openEditModal(id) {
+            const words = await getAllWords();
+            const word = words.find(w => w.id === id);
+            if (word) {
+                document.getElementById('modalTitle').textContent = '编辑单词';
+                document.getElementById('wordId').value = word.id;
+                document.getElementById('english').value = word.english;
+                document.getElementById('chinese').value = word.chinese;
+                document.getElementById('phonetic').value = word.phonetic || '';
+                document.getElementById('example').value = word.example || '';
+                document.getElementById('tags').value = word.tags || '';
+                document.getElementById('wordModal').classList.add('show');
+            }
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('wordModal').classList.remove('show');
+        }
+
+        // 保存表单
+        document.getElementById('wordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('wordId').value;
+            const word = {
+                id: id ? parseInt(id) : null,
+                english: document.getElementById('english').value.trim(),
+                chinese: document.getElementById('chinese').value.trim(),
+                phonetic: document.getElementById('phonetic').value.trim(),
+                example: document.getElementById('example').value.trim(),
+                tags: document.getElementById('tags').value.trim()
+            };
+
+            try {
+                await saveWord(word);
+                closeModal();
+                refreshList();
+            } catch (error) {
+                console.error('保存失败:', error);
+                alert('保存失败: ' + error.message);
+            }
+        });
+
+        // 确认删除
+        async function confirmDelete(id) {
+            if (confirm('确定要删除这个单词吗？')) {
+                try {
+                    await deleteWord(id);
+                    refreshList();
+                } catch (error) {
+                    console.error('删除失败:', error);
+                    alert('删除失败: ' + error.message);
+                }
+            }
+        }
+
+        // 开始复习模式
+        async function startReviewMode() {
+            const words = await getAllWords();
+            if (words.length === 0) {
+                alert('没有可复习的单词');
+                return;
+            }
+
+            // 随机打乱单词顺序
+            reviewWords = [...words].sort(() => Math.random() - 0.5);
+            currentReviewIndex = 0;
+
+            document.getElementById('reviewMode').classList.add('show');
+            showReviewWord();
+        }
+
+        // 显示当前复习的单词
+        function showReviewWord() {
+            if (currentReviewIndex >= reviewWords.length) {
+                alert('复习完成！');
+                exitReviewMode();
+                return;
+            }
+
+            const word = reviewWords[currentReviewIndex];
+            document.getElementById('reviewWord').textContent = word.english;
+            document.getElementById('reviewPhonetic').textContent = word.phonetic || '';
+            document.getElementById('reviewChinese').textContent = word.chinese;
+            document.getElementById('reviewExample').textContent = word.example || '无例句';
+            document.getElementById('reviewProgress').textContent = `${currentReviewIndex + 1} / ${reviewWords.length}`;
+
+            // 隐藏答案，显示"显示答案"按钮
+            document.getElementById('reviewAnswer').classList.remove('show');
+            document.getElementById('showAnswerBtn').style.display = 'block';
+            document.getElementById('nextWordBtn').style.display = 'none';
+        }
+
+        // 显示答案
+        function showAnswer() {
+            document.getElementById('reviewAnswer').classList.add('show');
+            document.getElementById('showAnswerBtn').style.display = 'none';
+            document.getElementById('nextWordBtn').style.display = 'block';
+        }
+
+        // 下一个单词
+        function nextWord() {
+            currentReviewIndex++;
+            showReviewWord();
+        }
+
+        // 退出复习模式
+        function exitReviewMode() {
+            document.getElementById('reviewMode').classList.remove('show');
+        }
+
+        // 搜索和筛选事件
+        document.getElementById('searchInput').addEventListener('input', refreshList);
+        document.getElementById('tagFilter').addEventListener('change', refreshList);
+
+        // 初始化
+        async function init() {
+            try {
+                await initDB();
+                await initSampleData();
+                await refreshList();
+                console.log('应用初始化完成');
+            } catch (error) {
+                console.error('初始化失败:', error);
+                alert('初始化失败: ' + error.message);
+            }
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
